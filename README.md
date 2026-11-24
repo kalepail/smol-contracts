@@ -205,7 +205,11 @@ make check        # fmt + clippy, ext Wasm hashes, tests, spec parity
 
 ### Deployment
 
-Uploading, deploying, and upgrading on mainnet are human-gated operations and are not part of the build. For a test deployment:
+Follow the [mainnet upgrade and rollback runbook](docs/MAINNET_UPGRADE_RUNBOOK.md) for the human-operated mainnet change.
+
+On `v*` tag pushes, the workflow publishes the `smol-wasm` Actions artifact with embedded source metadata, `SHA256SUMS`, and GitHub build provenance. Rebuild from the tag with Stellar CLI 30.0.1 and `stellar contract build --locked --meta "source_repo=github:kalepail/smol-contracts"` and compare the Wasm digest with `SHA256SUMS`. Verify the downloaded artifact with `gh attestation verify smol.wasm --repo kalepail/smol-contracts`. [SEP-55](https://github.com/stellar/stellar-protocol/blob/master/ecosystem/sep-0055.md)
+
+For a test deployment:
 
 1. Upload the contract Wasm:
 ```bash
