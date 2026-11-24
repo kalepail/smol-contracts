@@ -7,11 +7,18 @@ XDR, and compares the two specs entry-for-entry keyed by (kind, name). Entry
 order is ignored (SDK 30 emits entries in a different order than SDK 23); entry
 contents, including type definitions, docs and field order, must be identical.
 
-Usage: scripts/check-spec-parity.py [NEW_WASM] [REFERENCE_WASM]
+Usage: scripts/check-spec-parity.py [--superset] [NEW_WASM] [REFERENCE_WASM]
 Defaults: target/wasm32v1-none/release/smol.wasm  ext/smol_v1.wasm
-Exit code 0 only when both specs contain exactly the same set of entries.
+
+Exact mode (default): exit code 0 only when both specs contain exactly the same
+set of entries.
+
+--superset: exit code 0 only when every reference entry is present in the new
+spec with byte-identical canonical XDR (MATCH). Entries only in the new build
+are allowed and listed as ADDED; MISSING or DIFFERS entries fail.
 """
 
+import argparse
 import base64
 import json
 import subprocess
@@ -80,30 +87,47 @@ def spec_entries(path: Path) -> dict[tuple[str, str], str]:
 
 
 def main() -> int:
-    new = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "target/wasm32v1-none/release/smol.wasm"
-    ref = Path(sys.argv[2]) if len(sys.argv) > 2 else ROOT / "ext/smol_v1.wasm"
+    parser = argparse.ArgumentParser(description="Compare contract specs entry by entry.")
+    parser.add_argument(
+        "--superset",
+        action="store_true",
+        help="allow entries that exist only in the new build (additive ABI changes)",
+    )
+    parser.add_argument("new", nargs="?", type=Path, default=ROOT / "target/wasm32v1-none/release/smol.wasm")
+    parser.add_argument("ref", nargs="?", type=Path, default=ROOT / "ext/smol_v1.wasm")
+    args = parser.parse_args()
+
+    new, ref = args.new, args.ref
     new_entries, ref_entries = spec_entries(new), spec_entries(ref)
 
     ok = True
+    matched = added = 0
     for key in sorted(ref_entries.keys() | new_entries.keys()):
         kind, name = key
         if key not in new_entries:
-            print(f"MISSING  {kind:15} {name}  (in reference only)")
+            print(f"MISSING  {kind:17} {name}  (in reference only)")
             ok = False
         elif key not in ref_entries:
-            print(f"EXTRA    {kind:15} {name}  (in new build only)")
-            ok = False
+            added += 1
+            if args.superset:
+                print(f"ADDED    {kind:17} {name}  (new build only; allowed in superset mode)")
+            else:
+                print(f"EXTRA    {kind:17} {name}  (in new build only)")
+                ok = False
         elif new_entries[key] != ref_entries[key]:
-            print(f"DIFFERS  {kind:15} {name}")
+            print(f"DIFFERS  {kind:17} {name}")
             print(f"  reference: {ref_entries[key]}")
             print(f"  new:       {new_entries[key]}")
             ok = False
         else:
-            print(f"MATCH    {kind:15} {name}")
+            matched += 1
+            print(f"MATCH    {kind:17} {name}")
 
+    mode = "superset" if args.superset else "exact"
     print(
-        f"{'PASS' if ok else 'FAIL'}: {len(new_entries)} entries in {new.name} vs "
-        f"{len(ref_entries)} in {ref.name} (canonical per-entry XDR, order-insensitive)"
+        f"{'PASS' if ok else 'FAIL'} ({mode}): {matched}/{len(ref_entries)} reference entries MATCH, "
+        f"{added} added; {len(new_entries)} entries in {new.name} vs {len(ref_entries)} in {ref.name} "
+        f"(canonical per-entry XDR, order-insensitive)"
     )
     return 0 if ok else 1
 

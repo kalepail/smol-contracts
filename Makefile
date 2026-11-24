@@ -21,8 +21,9 @@ lint:
 verify-ext:
 	./scripts/verify-ext-wasm.sh
 
+# Every live v1 spec entry must be byte-identical; additive entries are allowed.
 spec-parity: build
-	./scripts/check-spec-parity.py $(WASM) ext/smol_v1.wasm
+	./scripts/check-spec-parity.py --superset $(WASM) ext/smol_v1.wasm
 
 check: lint verify-ext test spec-parity
 
