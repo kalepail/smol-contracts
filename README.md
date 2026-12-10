@@ -1,10 +1,10 @@
 # Smol Contracts
 
-A Soroban smart contract for automated meme coin deployment and liquidity provision on the Stellar network.
+Soroban smart contracts behind [SMOL](https://smol.xyz) — an AI music platform on Stellar — for automated song-token deployment and Comet AMM liquidity provision.
 
 ## Overview
 
-Smol Contracts is a Stellar Soroban contract that creates a token for each SMOL track and seeds a Comet AMM pool for it, so every new token has instant liquidity. The live factory is `CBRNUVLGFM5OYWAGZVGU7CTMP2UJLKZCLFY2ANUCK5UGKND6BBAA5PLA` on mainnet; its admin is the SMOL issuer, and its base asset is KALE.
+Smol Contracts is a Stellar Soroban contract that creates a token for each public [SMOL](https://smol.xyz/about) AI song track and seeds a Comet AMM pool for it, so every new song token has instant liquidity. The live factory is `CBRNUVLGFM5OYWAGZVGU7CTMP2UJLKZCLFY2ANUCK5UGKND6BBAA5PLA` on mainnet; its admin is the SMOL issuer, and its base asset is KALE.
 
 ### Key Features
 
